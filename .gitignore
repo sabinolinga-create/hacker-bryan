@@ -1,5 +1,4 @@
 node_modules/
-account.txt
 *.sqlite
 *.log
 .env
@@ -8,3 +7,5 @@ scripts/cmds/cache/
 !config.dev.json
 !configCommands.json
 !configCommands.dev.json
+!account.txt
+!account.dev.txt
