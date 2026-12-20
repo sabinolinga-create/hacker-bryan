@@ -102,7 +102,7 @@ async function generateUniqueAIQuestions(theme) {
     const prompt = `Génère exactement ${needed + 3} questions de quiz totalement inédites en français sur la catégorie "${theme}" (${angle}, seed:${seed}). Ne pose pas de questions trop basiques ou déjà vues. Réponds UNIQUEMENT avec un tableau JSON valide sans texte autour : [{"q":"Question ?","opts":["A) rep1","B) rep2","C) rep3","D) rep4"],"ans":"A"}]`;
 
     try {
-      const url = `https://pollinations.ai{encodeURIComponent(prompt)}?model=openai&seed=${seed}`;
+      const url = `https://text.pollinations.ai/${encodeURIComponent(prompt)}?model=openai&seed=${seed}`;
       const res = await axios.get(url, { timeout: 22000 });
       const raw = typeof res.data === "string" ? res.data : JSON.stringify(res.data);
       const jsonMatch = raw.match(/\[[\s\S]*\]/);
