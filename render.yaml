@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: hacker-bryan-bot
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: FB_COOKIES
+        sync: false
+        description: Colle ici ton JSON de cookies Facebook (AppState)
+      - key: ADMIN_ID
+        sync: false
+        description: Ton ID Facebook administrateur (optionnel)

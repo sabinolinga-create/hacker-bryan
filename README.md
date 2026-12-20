@@ -1,14 +1,12 @@
 # 💀 HACKER BRYAN BOT
 
-Bot Messenger complet et personnalisable basé sur Goat-Bot-V2.
+Bot Messenger complet et personnalisable basé sur Goat-Bot-V2, prêt à être déployé gratuitement 24h/24 sans code.
 
-## 🚀 Fonctionnalités incluses
-- **Commandes de groupe** : `.tagall`, `.hidetag`, `.resend`, `.annonce`, `.autoreact`
-- **Mini-jeux (Texte & Canvas)** : `.jeux` (Morpion 2J, Quiz, Dé en image, PFC, Roulette)
-- **Outils & Fun** : `.citation` (cadre stylisé), `.accept`, `.auto`
+## ⚡ Déploiement en 1 clic sur Render
+[![Deploy to Render](https://render.com)](https://render.com)
 
-## ⚙️ Installation & Hébergement (Railway / Render / Termux)
-1. Forkez ce dépôt sur votre compte GitHub.
-2. Ajoutez vos cookies Facebook (AppState JSON) dans `account.txt`.
-3. Configurez votre ID administrateur dans `config.json` (`adminBot`).
-4. Déployez sur **Railway** ou **Render** avec la commande de démarrage `npm start`.
+### Comment l'utiliser :
+1. Cliquez sur le bouton **Deploy to Render** ci-dessus.
+2. Dans la case **`FB_COOKIES`**, collez votre JSON de cookies Facebook (exporté avec C3C FBState).
+3. Cliquez sur **Apply** : le bot crée automatiquement ses fichiers et se met en ligne !
+4. (Optionnel) Ajoutez l'URL générée par Render sur [UptimeRobot](https://uptimerobot.com) (ping toutes les 5 min) pour qu'il reste actif 24h/24.

@@ -2,9 +2,12 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-if (process.env.FB_COOKIES) {
-  fs.writeFileSync(path.join(__dirname, "account.dev.txt"), process.env.FB_COOKIES);
-  fs.writeFileSync(path.join(__dirname, "account.txt"), process.env.FB_COOKIES);
+const cookies = process.env.FB_COOKIES || "[]";
+for (const file of ["account.dev.txt", "account.txt"]) {
+  const filePath = path.join(__dirname, file);
+  if (!fs.existsSync(filePath) || process.env.FB_COOKIES) {
+    fs.writeFileSync(filePath, cookies);
+  }
 }
 
 const port = process.env.PORT || 3000;
