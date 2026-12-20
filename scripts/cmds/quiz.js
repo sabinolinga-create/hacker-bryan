@@ -1,5 +1,9 @@
 const axios = require("axios");
+const fs = require("fs");
+const path = require("path");
+
 const activeGames = new Map();
+const HISTORY_FILE = path.join(__dirname, "quiz_history.json");
 
 const CATEGORIES = [
   "Culture Générale",
@@ -14,18 +18,31 @@ const CATEGORIES = [
   "Jeux Vidéo"
 ];
 
-const FALLBACK_QUESTIONS = [
-  { q: "Quel langage exécute Node.js ?", opts: ["A) Python", "B) JavaScript", "C) C++", "D) Java"], ans: "B" },
-  { q: "Que signifie CPU ?", opts: ["A) Central Processing Unit", "B) Computer Personal Unit", "C) Central Power Utility", "D) Core Program User"], ans: "A" },
-  { q: "Quelle est la capitale du Cameroun ?", opts: ["A) Douala", "B) Yaoundé", "C) Garoua", "D) Bafoussam"], ans: "B" },
-  { q: "Combien de bits font 1 octet ?", opts: ["A) 4", "B) 16", "C) 8", "D) 32"], ans: "C" },
-  { q: "Quel protocole sécurise le web ?", opts: ["A) HTTP", "B) FTP", "C) SMTP", "D) HTTPS"], ans: "D" },
-  { q: "Quelle planète est la plus proche du Soleil ?", opts: ["A) Vénus", "B) Mars", "C) Mercure", "D) Terre"], ans: "C" },
-  { q: "Quel outil clone un dépôt GitHub ?", opts: ["A) git clone", "B) npm install", "C) pm2 start", "D) curl get"], ans: "A" },
-  { q: "En quelle année Facebook a-t-il été créé ?", opts: ["A) 2002", "B) 2004", "C) 2006", "D) 2008"], ans: "B" },
-  { q: "Quel composant est la mémoire vive ?", opts: ["A) SSD", "B) GPU", "C) RAM", "D) PSU"], ans: "C" },
-  { q: "Quel animal est la mascotte de Linux ?", opts: ["A) Un renard", "B) Un pingouin", "C) Un dragon", "D) Un chat"], ans: "B" }
-];
+function loadHistory() {
+  try {
+    if (fs.existsSync(HISTORY_FILE)) {
+      const data = JSON.parse(fs.readFileSync(HISTORY_FILE, "utf8"));
+      return new Set(Array.isArray(data) ? data : []);
+    }
+  } catch (e) {}
+  return new Set();
+}
+
+function saveHistory(historySet) {
+  try {
+    const arr = Array.from(historySet).slice(-5000);
+    fs.writeFileSync(HISTORY_FILE, JSON.stringify(arr, null, 2), "utf8");
+  } catch (e) {}
+}
+
+function normalizeQuestion(text) {
+  return String(text)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]/g, "")
+    .trim();
+}
 
 function toBoldFont(text) {
   const normal = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -67,32 +84,75 @@ async function resolvePlayerName(uid, threadID, usersData, api) {
   return "Membre_" + String(uid).slice(-4);
 }
 
-async function generateAIQuestions(theme) {
-  const seed = Math.floor(Math.random() * 999999);
-  const prompt = `Génère 10 questions de quiz originales en français sur la catégorie "${theme}" (seed:${seed}). Réponds UNIQUEMENT avec un tableau JSON valide sans texte autour : [{"q":"Question ?","opts":["A) rep1","B) rep2","C) rep3","D) rep4"],"ans":"A"}]`;
+async function generateUniqueAIQuestions(theme) {
+  const history = loadHistory();
+  const collected = [];
+  const currentBatchKeys = new Set();
 
-  try {
-    const res = await axios.get(`https://pollinations.ai{encodeURIComponent(prompt)}?model=openai&seed=${seed}`, { timeout: 14000 });
-    const raw = typeof res.data === "string" ? res.data : JSON.stringify(res.data);
-    const jsonMatch = raw.match(/\[[\s\S]*\]/);
-    if (jsonMatch) {
-      const parsed = JSON.parse(jsonMatch[0]);
-      if (Array.isArray(parsed) && parsed.length >= 10 && parsed[0].q && parsed[0].opts && parsed[0].ans) {
-        return parsed.slice(0, 10);
+  for (let attempt = 1; attempt <= 4 && collected.length < 10; attempt++) {
+    const needed = 10 - collected.length;
+    const seed = Date.now() + Math.floor(Math.random() * 999999) + attempt;
+    const angle = [
+      "questions originales et peu connues",
+      "questions de niveau intermédiaire à difficile",
+      "anecdotes précises et faits marquants",
+      "questions variées sur des sous-thèmes différents"
+    ][(attempt - 1) % 4];
+
+    const prompt = `Génère exactement ${needed + 3} questions de quiz totalement inédites en français sur la catégorie "${theme}" (${angle}, seed:${seed}). Ne pose pas de questions trop basiques ou déjà vues. Réponds UNIQUEMENT avec un tableau JSON valide sans texte autour : [{"q":"Question ?","opts":["A) rep1","B) rep2","C) rep3","D) rep4"],"ans":"A"}]`;
+
+    try {
+      const url = `https://pollinations.ai{encodeURIComponent(prompt)}?model=openai&seed=${seed}`;
+      const res = await axios.get(url, { timeout: 22000 });
+      const raw = typeof res.data === "string" ? res.data : JSON.stringify(res.data);
+      const jsonMatch = raw.match(/\[[\s\S]*\]/);
+
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        if (Array.isArray(parsed)) {
+          for (const item of parsed) {
+            if (
+              item &&
+              typeof item.q === "string" &&
+              Array.isArray(item.opts) &&
+              item.opts.length === 4 &&
+              typeof item.ans === "string"
+            ) {
+              const key = normalizeQuestion(item.q);
+              if (key.length > 8 && !history.has(key) && !currentBatchKeys.has(key)) {
+                currentBatchKeys.add(key);
+                collected.push({
+                  q: item.q.trim(),
+                  opts: item.opts.map(o => String(o).trim()),
+                  ans: String(item.ans).trim().toUpperCase().charAt(0)
+                });
+                if (collected.length === 10) break;
+              }
+            }
+          }
+        }
       }
+    } catch (e) {
+      console.error(`[QUIZ AI TENTATIVE ${attempt}]:`, e.message);
     }
-  } catch (e) {}
-  return [...FALLBACK_QUESTIONS].sort(() => Math.random() - 0.5);
+  }
+
+  if (collected.length > 0) {
+    collected.forEach(item => history.add(normalizeQuestion(item.q)));
+    saveHistory(history);
+  }
+
+  return collected;
 }
 
 module.exports = {
   config: {
     name: "quiz",
-    version: "4.0",
+    version: "5.0",
     author: "HackerStyle",
     countDown: 5,
     role: 0,
-    shortDescription: "Quiz IA avec catégories, réactions et classement",
+    shortDescription: "Quiz IA 100% sans répétition avec historique permanent",
     category: "jeux"
   },
 
@@ -138,7 +198,7 @@ module.exports = {
 ┃ 💰 ${toBoldFont("GAIN")} : 100 000$ / BONNE RÉPONSE
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━┛`);
 
-    const questionsPromise = generateAIQuestions(chosenTheme);
+    const questionsPromise = generateUniqueAIQuestions(chosenTheme);
 
     setTimeout(async () => {
       try {
@@ -148,23 +208,30 @@ module.exports = {
           return message.reply(`❌ ${toBoldFont("AUCUN PARTICIPANT INSCRIT. PARTIE ANNULÉE.")}`);
         }
 
-        game.questions = await questionsPromise;
+        const questions = await questionsPromise;
+        if (!questions || questions.length === 0) {
+          activeGames.delete(threadID);
+          return message.reply(`⚠️ ${toBoldFont("IMPOSSIBLE DE GÉNÉRER DES QUESTIONS INÉDITES POUR L'INSTANT. RÉESSAIE DANS UN INSTANT.")}`);
+        }
+
+        game.questions = questions;
         game.phase = "play";
+        const totalQ = game.questions.length;
 
         let list = "";
         for (const [, p] of game.players) {
           list += `◈ ${toBoldFont(p.name)}\n`;
         }
 
-        await message.reply(`🔒 ${toBoldFont("INSCRIPTIONS FERMÉES")} (${game.players.size} ${toBoldFont("JOUEURS")}) :\n${list}\n🚀 ${toBoldFont("DÉBUT DES 10 QUESTIONS (15S / QUESTION)")} !`);
+        await message.reply(`🔒 ${toBoldFont("INSCRIPTIONS FERMÉES")} (${game.players.size} ${toBoldFont("JOUEURS")}) :\n${list}\n🚀 ${toBoldFont(`DÉBUT DES ${totalQ} QUESTIONS INÉDITES (15S / QUESTION)`)} !`);
 
-        for (let i = 0; i < game.questions.length; i++) {
+        for (let i = 0; i < totalQ; i++) {
           if (!activeGames.has(threadID)) return;
           game.currentQ = i;
           game.answered.clear();
           const item = game.questions[i];
 
-          await message.reply(`📡 [${toBoldFont(`QUESTION ${i + 1}/10`)}]\n❓ ${toBoldFont(item.q)}\n\n${item.opts.join("\n")}\n\n👉 ${toBoldFont("RÉPONDS PAR A, B, C OU D !")}`);
+          await message.reply(`📡 [${toBoldFont(`QUESTION ${i + 1}/${totalQ}`)}]\n❓ ${toBoldFont(item.q)}\n\n${item.opts.join("\n")}\n\n👉 ${toBoldFont("RÉPONDS PAR A, B, C OU D !")}`);
           await new Promise(r => setTimeout(r, 15000));
 
           if (!activeGames.has(threadID)) return;
@@ -186,7 +253,7 @@ module.exports = {
             await usersData.set(p.uid, { name: p.name, money: (userData.money || 0) + gain });
           }
           const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : "👤";
-          board += `${medal} #${i + 1} ${toBoldFont(p.name)} : ${p.score}/10 (+${gain.toLocaleString()}$)\n`;
+          board += `${medal} #${i + 1} ${toBoldFont(p.name)} : ${p.score}/${totalQ} (+${gain.toLocaleString()}$)\n`;
         }
         board += `┗━━━━━━━━━━━━━━━━━━━━━━━━━━┛`;
 
