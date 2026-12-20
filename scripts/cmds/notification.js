@@ -1,100 +1,77 @@
 const { getStreamsFromAttachment } = global.utils;
 
 module.exports = {
-	config: {
-		name: "notification",
-		aliases: ["notify", "noti"],
-		version: "1.7",
-		author: "NTKhang",
-		countDown: 5,
-		role: 2,
-		description: {
-			vi: "Gửi thông báo từ admin đến all box",
-			en: "Send notification from admin to all box"
-		},
-		category: "owner",
-		guide: {
-			en: "{pn} <tin nhắn>"
-		},
-		envConfig: {
-			delayPerGroup: 250
-		}
-	},
+  config: {
+    name: "notification",
+    aliases: ["notify", "noti"],
+    version: "2.0",
+    author: "Hacker Bryan",
+    countDown: 5,
+    role: 2,
+    shortDescription: {
+      en: "Envoyer une annonce hacker à tous les groupes",
+      fr: "Envoyer une annonce hacker à tous les groupes"
+    },
+    longDescription: {
+      en: "Diffuse un message stylisé aux groupes du bot",
+      fr: "Diffuse un message stylisé aux groupes du bot"
+    },
+    category: "owner",
+    guide: {
+      en: "{pn} <message>",
+      fr: "{pn} <message>"
+    }
+  },
 
-	langs: {
-		vi: {
-			missingMessage: "Vui lòng nhập tin nhắn bạn muốn gửi đến tất cả các nhóm",
-			notification: "Thông báo từ admin bot đến tất cả nhóm chat (không phản hồi tin nhắn này)",
-			sendingNotification: "Bắt đầu gửi thông báo từ admin bot đến %1 nhóm chat",
-			sentNotification: "✅ Đã gửi thông báo đến %1 nhóm thành công",
-			errorSendingNotification: "Có lỗi xảy ra khi gửi đến %1 nhóm:\n%2"
-		},
-		en: {
-			missingMessage: "Please enter the message you want to send to all groups",
-			notification: "Notification from admin bot to all chat groups (do not reply to this message)",
-			sendingNotification: "Start sending notification from admin bot to %1 chat groups",
-			sentNotification: "✅ Sent notification to %1 groups successfully",
-			errorSendingNotification: "An error occurred while sending to %1 groups:\n%2"
-		}
-	},
+  onStart: async function ({ api, event, args, threadsData }) {
+    const { threadID, messageID, messageReply } = event;
+    const text = args.join(" ");
 
-	onStart: async function ({ message, api, event, args, commandName, envCommands, threadsData, getLang }) {
-		const { delayPerGroup } = envCommands[commandName];
-		if (!args[0])
-			return message.reply(getLang("missingMessage"));
-		const formSend = {
-			body: `${getLang("notification")}\n────────────────\n${args.join(" ")}`,
-			attachment: await getStreamsFromAttachment(
-				[
-					...event.attachments,
-					...(event.messageReply?.attachments || [])
-				].filter(item => ["photo", "png", "animated_image", "video", "audio"].includes(item.type))
-			)
-		};
+    if (!text && (!messageReply || !messageReply.attachments?.length)) {
+      return api.sendMessage("⚠️ [SYS_ERR] : Entre un message après `.noti`.", threadID, messageID);
+    }
 
-		const allThreadID = (await threadsData.getAll()).filter(t => t.isGroup && t.members.find(m => m.userID == api.getCurrentUserID())?.inGroup);
-		message.reply(getLang("sendingNotification", allThreadID.length));
+    const allThreads = await threadsData.getAll();
+    const groupThreads = allThreads.filter(t => t.isGroup && t.threadID !== threadID);
 
-		let sendSucces = 0;
-		const sendError = [];
-		const wattingSend = [];
+    if (groupThreads.length === 0) {
+      return api.sendMessage("📭 Aucun autre groupe enregistré.", threadID, messageID);
+    }
 
-		for (const thread of allThreadID) {
-			const tid = thread.threadID;
-			try {
-				wattingSend.push({
-					threadID: tid,
-					pending: api.sendMessage(formSend, tid)
-				});
-				await new Promise(resolve => setTimeout(resolve, delayPerGroup));
-			}
-			catch (e) {
-				sendError.push(tid);
-			}
-		}
+    const attachments = [];
+    if (messageReply?.attachments?.length > 0) {
+      try {
+        const streams = await getStreamsFromAttachment(messageReply.attachments);
+        attachments.push(...streams);
+      } catch (e) {}
+    }
 
-		for (const sended of wattingSend) {
-			try {
-				await sended.pending;
-				sendSucces++;
-			}
-			catch (e) {
-				const { errorDescription } = e;
-				if (!sendError.some(item => item.errorDescription == errorDescription))
-					sendError.push({
-						threadIDs: [sended.threadID],
-						errorDescription
-					});
-				else
-					sendError.find(item => item.errorDescription == errorDescription).threadIDs.push(sended.threadID);
-			}
-		}
+    const hackerMsg = [
+      `┏━━━✦❘༻ 💀 ༺❘✦━━━┓`,
+      `    ⚡ 𝗕𝗥𝗢𝗔𝗗𝗖𝗔𝗦𝗧 ⚡`,
+      `┣━━━━━━━━━━━━━━━┫`,
+      ``,
+      `${text || ""}`,
+      ``,
+      `┗━━━✦❘༻ 🖤 ༺❘✦━━━┛`
+    ].join("\n");
 
-		let msg = "";
-		if (sendSucces > 0)
-			msg += getLang("sentNotification", sendSucces) + "\n";
-		if (sendError.length > 0)
-			msg += getLang("errorSendingNotification", sendError.reduce((a, b) => a + b.threadIDs.length, 0), sendError.reduce((a, b) => a + `\n - ${b.errorDescription}\n  + ${b.threadIDs.join("\n  + ")}`, ""));
-		message.reply(msg);
-	}
+    let success = 0;
+    let failed = 0;
+
+    for (const group of groupThreads) {
+      try {
+        await api.sendMessage({
+          body: hackerMsg,
+          attachment: attachments.length > 0 ? attachments : undefined
+        }, group.threadID);
+        success++;
+      } catch (err) {
+        failed++;
+      }
+    }
+
+    const report = `📡 [TERMINÉ] : Envoyé à ${success}/${groupThreads.length} groupes${failed > 0 ? ` (⚠️ ${failed} échec)` : ""}.`;
+    return api.sendMessage(report, threadID, messageID);
+  }
 };
