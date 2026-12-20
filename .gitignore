@@ -4,3 +4,7 @@ account.txt
 *.log
 .env
 scripts/cmds/cache/
+!config.json
+!config.dev.json
+!configCommands.json
+!configCommands.dev.json
