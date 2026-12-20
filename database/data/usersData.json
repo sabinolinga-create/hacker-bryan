@@ -110,13 +110,13 @@
     "name": "Utilisateur Facebook",
     "gender": 0,
     "vanity": "",
-    "exp": 233,
+    "exp": 236,
     "money": 0,
     "banned": {},
     "settings": {},
     "data": {},
     "createdAt": "2026-12-18T14:19:21Z",
-    "updatedAt": "2026-12-20T10:30:56Z"
+    "updatedAt": "2026-12-20T10:34:45Z"
   },
   {
     "userID": "61597381423391",
@@ -188,13 +188,13 @@
     "name": "Utilisateur Facebook",
     "gender": 0,
     "vanity": "",
-    "exp": 7,
+    "exp": 9,
     "money": 0,
     "banned": {},
     "settings": {},
     "data": {},
     "createdAt": "2026-12-18T14:34:20Z",
-    "updatedAt": "2026-12-20T10:29:42Z"
+    "updatedAt": "2026-12-20T10:34:30Z"
   },
   {
     "userID": "61581714387954",
@@ -1048,13 +1048,13 @@
     "name": "Utilisateur Facebook",
     "gender": 0,
     "vanity": "",
-    "exp": 97,
+    "exp": 103,
     "money": 0,
     "banned": {},
     "settings": {},
     "data": {},
     "createdAt": "2026-12-18T15:52:53Z",
-    "updatedAt": "2026-12-20T10:30:47Z"
+    "updatedAt": "2026-12-20T10:33:47Z"
   },
   {
     "userID": "61555113400313",
@@ -1802,13 +1802,13 @@
     "name": "Utilisateur Facebook",
     "gender": 0,
     "vanity": "",
-    "exp": 31,
+    "exp": 35,
     "money": 0,
     "banned": {},
     "settings": {},
     "data": {},
     "createdAt": "2026-12-18T17:45:30Z",
-    "updatedAt": "2026-12-20T10:26:47Z"
+    "updatedAt": "2026-12-20T10:33:34Z"
   },
   {
     "userID": "61595598430506",
@@ -1997,13 +1997,13 @@
     "name": "Utilisateur Facebook",
     "gender": 0,
     "vanity": "",
-    "exp": 8,
+    "exp": 9,
     "money": 0,
     "banned": {},
     "settings": {},
     "data": {},
     "createdAt": "2026-12-18T18:15:10Z",
-    "updatedAt": "2026-12-20T08:47:36Z"
+    "updatedAt": "2026-12-20T10:31:33Z"
   },
   {
     "userID": "61592304263366",
@@ -2896,13 +2896,13 @@
     "name": "Utilisateur Facebook",
     "gender": 0,
     "vanity": "",
-    "exp": 38,
+    "exp": 41,
     "money": 0,
     "banned": {},
     "settings": {},
     "data": {},
     "createdAt": "2026-12-18T20:09:08Z",
-    "updatedAt": "2026-12-20T10:30:10Z"
+    "updatedAt": "2026-12-20T10:34:35Z"
   },
   {
     "userID": "61591812121434",
@@ -4898,12 +4898,12 @@
     "name": "Utilisateur Facebook",
     "gender": 0,
     "vanity": "",
-    "exp": 1,
+    "exp": 2,
     "money": 0,
     "banned": {},
     "settings": {},
     "data": {},
     "createdAt": "2026-12-20T10:29:55Z",
-    "updatedAt": "2026-12-20T10:29:55Z"
+    "updatedAt": "2026-12-20T10:31:19Z"
   }
 ]
