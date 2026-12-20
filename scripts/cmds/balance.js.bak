@@ -1,0 +1,68 @@
+module.exports = {
+  config: {
+    name: "balance",
+    aliases: ["bal", "money", "solde"],
+    version: "8.0-demon",
+    author: "MONSTEUR",
+    countDown: 5,
+    role: 0,
+    shortDescription: { en: "Solde démoniaque" },
+    longDescription: { en: "Affiche votre fortune démoniaque" },
+    category: "economy",
+    guide: { en: "{pn} [@mention]" }
+  },
+
+  onStart: async function ({ message, event, usersData }) {
+    try {
+      const targetID =
+        Object.keys(event.mentions || {})[0] ||
+        event.senderID;
+
+      const userData = await usersData.get(targetID);
+
+      const name = userData.name || "Membre";
+      const money = Number(userData.money) || 0;
+      const exp = Number(userData.exp) || 0;
+
+      let rank = "𝕯𝖊𝖒𝖔𝖓 𝕯𝖊𝖇𝖚𝖙𝖆𝖓𝖙";
+
+      if (exp >= 10000) rank = "𝕽𝖔𝖎 𝖉𝖊𝖘 𝕯𝖊𝖒𝖔𝖓𝖘";
+      else if (exp >= 5000) rank = "𝕯𝖊𝖒𝖔𝖓 𝕷𝖊𝖌𝖊𝖓𝖉𝖆𝖎𝖗𝖊";
+      else if (exp >= 1000) rank = "𝕲𝖚𝖊𝖗𝖗𝖎𝖊𝖗 𝕴𝖓𝖋𝖊𝖗𝖓𝖆𝖑";
+      else if (exp >= 500) rank = "𝕯𝖊𝖒𝖔𝖓 𝕰𝖑𝖎𝖙𝖊";
+
+      const format = n => n.toLocaleString("fr-FR");
+
+      const text = `
+╔════════════════════╗
+      ☠️ 𝕸𝕺𝕹𝕾𝕿𝕰𝖀𝕽 ☠️
+╚════════════════════╝
+
+😈 𝖀𝖙𝖎𝖑𝖎𝖘𝖆𝖙𝖊𝖚𝖗 : ${name}
+
+       💰 𝕾𝕺𝕷𝕯𝕰
+      🔥 ${format(money)} $
+
+━━━━━━━━━━━━━━━━━━━━
+
+       ⚡ 𝕰𝖃𝕻
+       ${format(exp)}
+
+👑 𝕽𝕬𝕹𝕲 :
+${rank}
+
+━━━━━━━━━━━━━━━━━━━━
+
+   🔱 𝕷𝕬 𝕱𝕺𝕽𝕮𝕰 𝕯𝖀 𝕯𝕰𝕸𝕺𝕹 🔱
+       ☠️ MONSTEUR ☠️
+`;
+
+      return message.reply(text);
+
+    } catch (err) {
+      return message.reply(
+        "☠️ Erreur démoniaque : " + err.message
+      );
+    }
+  }
+};

@@ -1,0 +1,6 @@
+node_modules/
+account.txt
+*.sqlite
+*.log
+.env
+scripts/cmds/cache/

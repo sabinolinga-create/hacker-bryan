@@ -1,0 +1,121 @@
+const { search } = require("pinterest-media-downloader");
+const axios = require("axios");
+const fs = require("fs");
+const path = require("path");
+
+module.exports = {
+  config: {
+    name: "pinterest",
+    aliases: ["pin", "pint"],
+    version: "2.0",
+    author: "MONSTEUR",
+    countDown: 10,
+    role: 0,
+    shortDescription: { en: "Recherche Pinterest" },
+    longDescription: { en: "Recherche des images sur Pinterest" },
+    category: "media",
+    guide: { en: "{pn} <mot-clé>" }
+  },
+
+  onStart: async function ({ message, args }) {
+    const keyword = args.join(" ").trim();
+
+    if (!keyword) {
+      return message.reply(
+        "☠️ 𝕸𝕺𝕹𝕾𝕿𝕰𝖀𝕽 𝕻𝕴𝕹𝕿𝕰𝕽𝕰𝕾𝕿\n\n" +
+        "❌ Précise ce que tu recherches.\n\n" +
+        "Exemple : !pinterest anime"
+      );
+    }
+
+    const cacheDir = path.join(__dirname, "cache");
+    const files = [];
+
+    try {
+      if (!fs.existsSync(cacheDir)) {
+        fs.mkdirSync(cacheDir, { recursive: true });
+      }
+
+      await message.reply(
+        "🔎 𝕯𝕰𝕸𝕺𝕹 𝕾𝕰𝕬𝕽𝕮𝕳\n\n" +
+        "📌 Recherche : " + keyword
+      );
+
+      const result = await search(keyword, {
+        limit: 3,
+        type: "images"
+      });
+
+      const pins = result?.pins || [];
+
+      if (!pins.length) {
+        return message.reply("☠️ Aucun résultat trouvé.");
+      }
+
+      let sent = 0;
+
+      for (let i = 0; i < Math.min(pins.length, 3); i++) {
+        const pin = pins[i];
+
+        // Les URL sont directement des chaînes
+        const imageUrl =
+          pin.images?.large ||
+          pin.images?.original ||
+          pin.images?.medium;
+
+        if (!imageUrl) continue;
+
+        const response = await axios.get(imageUrl, {
+          responseType: "arraybuffer",
+          timeout: 20000,
+          maxContentLength: 15 * 1024 * 1024
+        });
+
+        const type = response.headers["content-type"] || "";
+
+        if (!type.startsWith("image/")) continue;
+
+        const extension = type.includes("png") ? "png" : "jpg";
+
+        const imgPath = path.join(
+          cacheDir,
+          "pin_" + Date.now() + "_" + i + "." + extension
+        );
+
+        fs.writeFileSync(imgPath, response.data);
+        files.push(imgPath);
+
+        await message.reply({
+          body:
+            "☠️ 𝕸𝕺𝕹𝕾𝕿𝕰𝖀𝕽 𝕻𝕴𝕹𝕿𝕰𝕽𝕰𝕾𝕿\n" +
+            "📌 " + keyword +
+            "\n🔥 Résultat " + (sent + 1) +
+            (pin.link ? "\n🔗 " + pin.link : ""),
+          attachment: fs.createReadStream(imgPath)
+        });
+
+        sent++;
+      }
+
+      if (!sent) {
+        return message.reply(
+          "❌ Aucune image n'a pu être téléchargée."
+        );
+      }
+
+    } catch (error) {
+      return message.reply(
+        "☠️ ERREUR PINTEREST : " + error.message
+      );
+
+    } finally {
+      setTimeout(() => {
+        for (const file of files) {
+          try {
+            if (fs.existsSync(file)) fs.unlinkSync(file);
+          } catch (e) {}
+        }
+      }, 30000);
+    }
+  }
+};
