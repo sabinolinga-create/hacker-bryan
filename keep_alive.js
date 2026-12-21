@@ -1,34 +1,12 @@
-const axios = require('axios');
-const fs = require('fs');
-const path = require('path');
+const http = require('http');
 
-// URL DE TON BOT RENDER (remplace par l'URL réelle de ton web service Render)
-const RENDER_URL = "https://ton-bot-sur-render.onrender.com"; 
-const PING_INTERVAL = 300000; // 5 minutes en millisecondes (Render coupe après ~15 min d'inactivité)
+const port = process.env.PORT || 3000;
 
-const logFile = path.join(__dirname, 'keep_alive.log');
+const server = http.createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end('Goat-Bot-V2 est en ligne !');
+});
 
-function log(message) {
-    const timestamp = new Date().toISOString();
-    const logMessage = `[${timestamp}] ${message}\n`;
-    console.log(logMessage.trim());
-    fs.appendFileSync(logFile, logMessage);
-}
-
-async function pingRender() {
-    try {
-        log(`🔄 Ping de ${RENDER_URL}...`);
-        const response = await axios.get(RENDER_URL, { timeout: 10000 });
-        log(`✅ Réponse: ${response.status} - ${response.statusText} - Bot réveillé.`);
-    } catch (error) {
-        log(`❌ Erreur de ping: ${error.message}`);
-        if (error.response) {
-            log(`Status: ${error.response.status}`);
-        }
-    }
-}
-
-log("🚀 Démarrage du Keep-Alive pour Render...");
-pingRender(); // Premier ping immédiat
-
-setInterval(pingRender, PING_INTERVAL);
+server.listen(port, '0.0.0.0', () => {
+  console.log(`[KEEP-ALIVE] Serveur HTTP actif sur le port ${port}`);
+});

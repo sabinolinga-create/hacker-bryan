@@ -1,3 +1,4 @@
+require('./keep_alive');
 require("./server.js");
 /**
  * @author NTKhang
