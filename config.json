@@ -59,7 +59,7 @@
     "port": 3001
   },
   "serverUptime": {
-    "enable": false,
+    "enable": true,
     "port": 3000,
     "socket": {
       "enable": true,
